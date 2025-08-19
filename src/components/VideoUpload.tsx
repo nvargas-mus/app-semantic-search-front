@@ -3,6 +3,7 @@ import { Button, Form, Alert, Spinner, Collapse } from 'react-bootstrap';
 import DetalleModal from './DetalleModal';
 import ResumenVideo from './ResumenVideo';
 import QwenSearchResults from './QwenSearchResults';
+import { apiFetch, apiUrl, imgUrl } from '../api';
 
 
 const VideoUpload = () => {
@@ -59,7 +60,7 @@ const VideoUpload = () => {
       setIsProcessing(true);
       setMessage('');
 
-      const response = await fetch('http://localhost:5000/upload', {
+      const response = await apiFetch('/upload', {
         method: 'POST',
         body: formData,
         signal: controller.signal,
@@ -101,9 +102,7 @@ const VideoUpload = () => {
     }
     if (jobId) {
       try {
-        await fetch(`http://localhost:5000/cancelar/${jobId}`, {
-          method: 'POST',
-        });
+        await apiFetch(`/cancelar/${jobId}`, { method: 'POST' });
       } catch (error) {
         console.error('Error cancelando el proceso en el backend:', error);
       }
@@ -212,7 +211,7 @@ const VideoUpload = () => {
             </Alert>
           )}
 
-          <a className="btn btn-orange mt-2" href={`http://localhost:5000/descargar/${carpeta}`} download>
+          <a className="btn btn-orange mt-2" href={apiUrl(`/descargar/${carpeta}`)} download>
             Descargar informe .txt
           </a>
 
@@ -226,7 +225,7 @@ const VideoUpload = () => {
                     {imagenes.map((img, idx) => (
                       <div key={idx} className="text-center">
                         <img
-                          src={`http://localhost:5000/imagen/${carpeta}/${img}`}
+                          src={imgUrl(carpeta, img)}
                           alt={`Sospechosa ${img}`}
                           style={{
                             width: '140px',
@@ -257,7 +256,7 @@ const VideoUpload = () => {
                     {imagenes.map((img, idx) => (
                       <div key={idx} className="text-center">
                         <img
-                          src={`http://localhost:5000/imagen/${carpeta}/${img}`}
+                          src={imgUrl(carpeta, img)}
                           alt={`Persona ${img}`}
                           style={{
                             width: '140px',
@@ -287,7 +286,7 @@ const VideoUpload = () => {
                 {imagenesRostros.map((img, idx) => (
                   <div key={idx} className="text-center">
                     <img
-                      src={`http://localhost:5000/imagen/${carpeta}/${img}`}
+                      src={imgUrl(carpeta, img)}
                       alt={`Rostro ${img}`}
                       style={{
                         width: '130px',
@@ -309,11 +308,7 @@ const VideoUpload = () => {
       <DetalleModal
         show={!!imagenSeleccionada}
         handleClose={() => setImagenSeleccionada(null)}
-        imageUrl={
-          imagenSeleccionada
-            ? `http://localhost:5000/imagen/${carpeta}/${imagenSeleccionada.nombre}`
-            : ''
-        }
+        imageUrl={ imagenSeleccionada ? imgUrl(carpeta, imagenSeleccionada.nombre) : '' }
         tipo={imagenSeleccionada?.tipo}
         rango={imagenSeleccionada?.rango}
       />

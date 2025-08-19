@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pipeline } from '@xenova/transformers';
+import { imgUrl } from '../api';
 
 interface Props {
   imagenes: string[];
@@ -10,36 +11,48 @@ interface Props {
 const SmolVLMCaptioner = ({ imagenes, carpeta, visible }: Props) => {
   const [captions, setCaptions] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const captionerRef = useRef<any | null>(null);
 
   useEffect(() => {
     if (!visible || imagenes.length === 0) return;
 
+    let cancelled = false;
+
     const cargarYGenerar = async () => {
       setIsLoading(true);
-      const generate_caption = await pipeline('image-to-text', 'webml-community/SmolVLM');
+
+      if (!captionerRef.current) {
+        captionerRef.current = await pipeline('image-to-text', 'webml-community/SmolVLM');
+      }
 
       const nuevasCaptions: Record<string, string> = {};
 
       for (const img of imagenes) {
         try {
-          const url = `http://localhost:5000/imagen/${carpeta}/${img}`;
-          const output = await generate_caption(url);
+          const url = imgUrl(carpeta, img);
+          const output: any = await captionerRef.current(url);
 
-          if (Array.isArray(output) && 'generated_text' in output[0]) {
-            nuevasCaptions[img] = output[0].generated_text;
+          if (Array.isArray(output) && output.length > 0 && 'generated_text' in output[0]) {
+            nuevasCaptions[img] = output[0].generated_text as string;
           } else {
             nuevasCaptions[img] = '⚠️ Formato desconocido';
           }
-        } catch (e) {
+        } catch {
           nuevasCaptions[img] = '⚠️ Error generando descripción';
         }
       }
 
-      setCaptions(nuevasCaptions);
-      setIsLoading(false);
+      if (!cancelled) {
+        setCaptions(nuevasCaptions);
+        setIsLoading(false);
+      }
     };
 
     cargarYGenerar();
+
+    return () => {
+      cancelled = true;
+    };
   }, [imagenes, carpeta, visible]);
 
   if (!visible) return null;
@@ -52,7 +65,7 @@ const SmolVLMCaptioner = ({ imagenes, carpeta, visible }: Props) => {
         {imagenes.map((img, idx) => (
           <div key={idx} className="text-center">
             <img
-              src={`http://localhost:5000/imagen/${carpeta}/${img}`}
+              src={imgUrl(carpeta, img)}
               alt={img}
               style={{ width: '140px', height: '140px', objectFit: 'cover', borderRadius: '6px' }}
             />
@@ -67,5 +80,7 @@ const SmolVLMCaptioner = ({ imagenes, carpeta, visible }: Props) => {
 };
 
 export default SmolVLMCaptioner;
+
+
 
 

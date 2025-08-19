@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { apiFetch, imgUrl } from '../api';
 
 interface Props {
   carpeta: string;
@@ -19,14 +20,22 @@ const QwenSearchResults = ({ carpeta, visible }: Props) => {
     setResultados([]);
 
     try {
-      const res = await fetch(`http://localhost:5000/qwen_buscar/${carpeta}`, {
+      const res = await apiFetch(`/qwen_buscar/${encodeURIComponent(carpeta)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
       });
 
-      const data = await res.json();
+      if (!res.ok) {
+        try {
+          const data = await res.json();
+          console.error('Error backend:', data);
+        } catch {
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
 
+      const data = await res.json();
       if (Array.isArray(data.resultados)) {
         setResultados(data.resultados);
       } else {
@@ -51,9 +60,12 @@ const QwenSearchResults = ({ carpeta, visible }: Props) => {
           placeholder="Ej: una persona corriendo, alguien robando..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleBuscar();
+          }}
         />
         <button className="btn btn-primary" onClick={handleBuscar} disabled={isLoading}>
-          Buscar
+          {isLoading ? 'Buscando…' : 'Buscar'}
         </button>
       </div>
 
@@ -64,14 +76,10 @@ const QwenSearchResults = ({ carpeta, visible }: Props) => {
           {resultados.map((res, idx) => (
             <div key={idx} className="text-center">
               <img
-                src={`http://localhost:5000/imagen/${carpeta}/${res.imagen}`}
-                alt={res.descripcion}
+                src={imgUrl(carpeta, res.imagen)}
+                alt={res.descripcion || res.imagen}
                 style={{ width: '140px', height: '140px', objectFit: 'cover', borderRadius: '6px' }}
               />
-              {/* <div style={{ fontSize: '0.85rem', marginTop: '6px' }}>
-                {res.descripcion}
-              </div> */}
-
               <div style={{ fontSize: '0.75rem', color: '#555' }}>
                 Similitud: {(res.similitud * 100).toFixed(1)}%
               </div>
@@ -84,6 +92,8 @@ const QwenSearchResults = ({ carpeta, visible }: Props) => {
 };
 
 export default QwenSearchResults;
+
+
 
 
 
